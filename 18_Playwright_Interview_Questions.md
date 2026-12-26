@@ -1,9 +1,158 @@
-# 50 Important Playwright with Python Interview Questions
 
----
+# 1. What is Playwright? Advantages and Disadvantages
 
-## 1. What is Playwright?
-Playwright is an open-source automation framework that allows testing across modern web browsers. It supports multiple languages, including Python, and can automate Chromium, Firefox, and WebKit.
+Playwright is an open-source end-to-end test automation framework developed by Microsoft. It is used to automate modern web applications and supports multiple browsers—Chromium, Firefox, and WebKit—using a WebSocket-based protocol. It supports multiple languages such as TypeScript, JavaScript, Python, Java, and .NET.
+
+## Advantages:
+- **Cross-browser support:** A single test can run on Chromium, Firefox, and WebKit, covering Chrome, Edge, Safari, and Firefox.
+- **Auto-waiting mechanism:** Playwright automatically waits for elements to be visible, enabled, and stable, reducing flaky tests.
+- **Fast and reliable execution:** Based on websocket based protocol and uses browser contexts instead of full browser instances, making tests faster and more isolated.
+- **Modern locator strategy:** Supports role-based, text-based, and test-id locators aligned with accessibility standards.
+- **Rich features out of the box:** Includes codegen, network mocking, API testing, screenshots, videos, and tracing without extra libraries.
+
+## Disadvantages:
+- **Relatively new framework:** Smaller ecosystem and community compared to Selenium.
+- **Limited legacy browser support:** Does not support Internet Explorer or very old browser versions.
+- **Mobile testing not supported:** Does not support mobile testing out of the box.
+
+# 2. Describe the Playwright's architecture? Playwright vs Selenium
+
+Architecturally, Playwright uses a client–server architecture following WebSocket protocol, where the test code communicates with a Playwright server that directly controls browser engines like Chromium, Firefox, and WebKit. It also uses lightweight browser contexts instead of launching new browsers, which makes execution faster, more isolated, and more reliable.
+
+```text
+Test Code - Playwright Client - Playwright Server (Node.js) - Browser Engine (Chromium / Firefox / WebKit)
+
+```
+
+On the other hand, Selenium also uses client–server architecture but works through the WebDriver protocol, where test scripts send HTTP commands to a browser-specific driver like ChromeDriver, which then controls the browser. This adds another layer that introduces latency and flakiness.
+
+```text
+Test Code - Selenium Client - WebDriver Protocol (HTTP) - Browser Driver (ChromeDriver / GeckoDriver) - Browser
+```
+
+Fewer hops mean lower latency and better synchronization, so Playwright is faster.
+
+# 3. Basic cli commands(npm/npx) that you have used in playwright.
+
+| Category | Command | Purpose |
+| :--- | :--- | :--- |
+| Setup | `npm init playwright@latest` | Initializes a Playwright project with config, tests, and dependencies |
+| Setup | `npm install -D @playwright/test` | Installs only the Playwright test runner package, does not create folders or config or install browsers, used for Existing project with manual setup |
+| Browser Install | `npx playwright install` | Installs Chromium, Firefox, and WebKit |
+| Browser Install | `npx playwright install chromium` | Installs only Chromium |
+| Test Execution | `npx playwright test` | Runs all tests in headless mode |
+| Test Execution | `npx playwright test --headed` | Runs tests with browser UI |
+| Test Execution | `npx playwright test login.spec.ts` | Runs a specific test file |
+| Test Execution | `npx playwright test --project=chromium` | Runs tests on a specific browser |
+| Debugging | `npx playwright test --debug` | Opens Playwright Inspector |
+| Debugging | `npx playwright test --ui` | Launches Playwright Test UI |
+| Debugging | `npx playwright test --trace on-first-retry` | Captures trace on failures only |
+| Codegen | `npx playwright codegen https://example.com` | Generates test code for a URL |
+| Reporting | `npx playwright show-report` | Opens HTML test report |
+| Reporting | `npx playwright test --reporter=html` | Runs tests with HTML reporter |
+| CI / Advanced | `npx playwright test --workers=1` | Runs tests sequentially |
+| CI / Advanced | `npx playwright test --grep "@smoke"` | Runs tests by tag |
+| CI / Advanced | `npx playwright test --shard=1/3` | Runs tests in shards for CI, for parallel execution in multiple machines or jobs |
+
+# 4. What are the Configuration Files you have in your Playwright Framework
+
+| File | Purpose |
+| :--- | :--- |
+| `playwright.config.ts` | Core Playwright test execution configuration, defines browsers, reporters, timeouts, retries, and parallelism |
+| `tsconfig.json` | TypeScript configuration, defines TypeScript compilation, module resolution and strictness |
+| `package.json` | Manages dependencies, defines npm scripts for test execution |
+| `cucumber.json` | Cucumber BDD execution and reporting configuration |
+| CI config files | CI/CD pipeline execution in .yml files |
+| `.env` | Environment-specific variables like URLs, credentials, tokens to Avoid hardcoding sensitive data |
+| Test data config files | External test data management |
+
+# 5. What is the @playwright/test package in Playwright? How is it different from the playwright package?
+
+`@playwright/test` is Playwright’s official test runner and assertion library. It provides a complete testing framework that can be used to write, run, and manage end-to-end tests in Playwright without relying on third-party test frameworks.
+
+**<u>playwright (Automation Layer):</u>** This is the lowest usable layer, talks directly to browser engines, it provides APIs like:
+
+* `chromium.launch()`
+* `browser.newContext()`
+* `page.goto()`
+* `page.click()`
+
+**<u>@playwright/test (Test Runner Layer):</u>** This layer is built on top of playwright, it adds:
+
+* Test runner (`test()`)
+* Built-in assertions (`expect`)
+* Auto-waiting and auto-retries
+* Fixtures (`page`, `browser`, `context`)
+* Parallel execution (`workers`)
+* Reporting (HTML, JSON)
+* CLI (`npx playwright test`)
+
+# 6. What are the different locators that Playwright supports?
+
+| Locator Type | Example Code Snippet |
+| :--- | :--- |
+| Role-based (Recommended) | `page.getByRole('button', { name: 'Login' })` |
+| Text-based | `page.getByText('Welcome')` |
+| Label-based | `page.getByLabel('Username')` |
+| Placeholder-based | `page.getByPlaceholder('Enter email')` |
+| Test ID (Best Practice) | `page.getByTestId('login-button')` |
+| CSS Selector | `page.locator('#login')` |
+| XPath Selector | `page.locator('//button[text()="Login"]')` |
+| Chained Locator | `page.locator('form').locator('button')` |
+| Frame Locator | `page.frameLocator('#payment-frame').getByRole('button', { name: 'Pay' })` |
+
+# 7. Why should you avoid XPath in Playwright? Or, Why role-based selectors like getByRole() are recommended by Playwright?
+
+-> XPath is brittle (depends on DOM structure), hard to read and maintain, and also is slower compared to Playwright's native locators,
+
+While role-based selectors like `getByRole()` are **more readable** (uses ARIA roles and accessible names), **stable**(Less affected by DOM changes) and also **faster** (optimized by playwright internally).
+
+# 8. Difference between page.locator(selector).click(), page.click(selector) and page.$(selector).click()?
+
+-> **locator().click()** is the recommended, more reliable approach with auto-waiting and retries. 
+
+-> **page.click()** is a convenience shortcut performs a direct one-time action but with limited flexibility. 
+
+-> **page.$().click()** uses a static element handle and should be avoided in test automation.
+
+# 9. How do you select multiple elements?
+
+-> In Playwright, we **select multiple elements using locator()**, which can represent one or many matching elements, so when multiple elements match the selector, the same Locator object acts as a collection that Playwright resolves dynamically at runtime.
+
+Then, use APIs like **count() to get the count of matching elements and, nth(index) to perform any action on a particular element.**
+
+```javascript
+const items = page.locator('.product-item'); //locates all matching elements
+const count = await items.count(); // get the count
+for (let i = 0; i < count; i++) { //iterate all the elements
+  await items.nth(i).click(); //perform action using index
+}
+
+//perform assertion on multiple elements
+await expect(page.locator('.product-item')).toHaveCount(5);
+await expect(page.locator('.product-item')).toContainText(['Item1','Item2']);
+```
+# 10. How do you handle dropdowns in Playwright?
+
+-> For native dropdowns with `<select>` elements, Playwright provides a direct API - `page.selectOption('dropdownLocator', 'option')`. For custom or dynamic dropdowns, we interact **using locators and click or fill action.**
+
+**1. Native HTML `<select>` Dropdown:** Use `selectOption()`.
+
+```javascript
+await page.selectOption('#country', 'India');
+//For multi-select dropdowns
+await page.selectOption('#skills', ['Java', 'TypeScript']);
+```
+
+**2. Custom / Non-`<select>` Dropdowns:** These are built using div, ul, li, etc.
+
+```javascript
+await page.locator('#dropdown').click();
+await page.getByText('India').click();
+//Or using role-based locators
+await page.getByRole('option', { name: 'India' }).click();
+```
+
 
 ## 2. What are the main features of Playwright?
 Some of the main features include multi-browser support, headless mode, auto-waiting for elements, capturing screenshots and videos, and support for handling multiple tabs and frames.
