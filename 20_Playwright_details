@@ -1,0 +1,15 @@
+# 1. What is Playwright? Advantages and Disadvantages
+
+Playwright is an open-source end-to-end test automation framework developed by Microsoft. It is used to automate modern web applications and supports multiple browsers—Chromium, Firefox, and WebKit—using a WebSocket-based protocol. It supports multiple languages such as TypeScript, JavaScript, Python, Java, and .NET.
+
+## Advantages:
+- **Cross-browser support:** A single test can run on Chromium, Firefox, and WebKit, covering Chrome, Edge, Safari, and Firefox.
+- **Auto-waiting mechanism:** Playwright automatically waits for elements to be visible, enabled, and stable, reducing flaky tests.
+- **Fast and reliable execution:** Based on websocket based protocol and uses browser contexts instead of full browser instances, making tests faster and more isolated.
+- **Modern locator strategy:** Supports role-based, text-based, and test-id locators aligned with accessibility standards.
+- **Rich features out of the box:** Includes codegen, network mocking, API testing, screenshots, videos, and tracing without extra libraries.
+
+## Disadvantages:
+- **Relatively new framework:** Smaller ecosystem and community compared to Selenium.
+- **Limited legacy browser support:** Does not support Internet Explorer or very old browser versions.
+- **Mobile testing not supported:** Does not support mobile testing out of the box.
