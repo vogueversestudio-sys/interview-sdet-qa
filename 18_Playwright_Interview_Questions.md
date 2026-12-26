@@ -1,4 +1,3 @@
-
 # 1. What is Playwright? Advantages and Disadvantages
 
 Playwright is an open-source end-to-end test automation framework developed by Microsoft. It is used to automate modern web applications and supports multiple browsers—Chromium, Firefox, and WebKit—using a WebSocket-based protocol. It supports multiple languages such as TypeScript, JavaScript, Python, Java, and .NET.
@@ -134,7 +133,7 @@ await expect(page.locator('.product-item')).toContainText(['Item1','Item2']);
 ```
 # 10. How do you handle dropdowns in Playwright?
 
--> For native dropdowns with `<select>` elements, Playwright provides a direct API - `page.selectOption('dropdownLocator', 'option')`. For custom or dynamic dropdowns, we interact **using locators and click or fill action.**
+-> For native dropdowns with `<select>` tags elements, Playwright provides a direct API - `page.selectOption('dropdownLocator', 'option')`. For custom or dynamic dropdowns, we interact **using locators and click or fill action.**
 
 **1. Native HTML `<select>` Dropdown:** Use `selectOption()`.
 
@@ -152,6 +151,698 @@ await page.getByText('India').click();
 //Or using role-based locators
 await page.getByRole('option', { name: 'India' }).click();
 ```
+**3. Handling Auto-Suggest / Dynamic Dropdowns:**
+
+```javascript
+await page.locator('#search').fill('Ind');
+await page.getByText('India').click();
+```
+# 11. How do you handle checkbox
+
+-> using **.check()**
+
+**1. Checking a Checkbox:** checks the checkbox only if it is not already checked [avoid .click()]
+
+```javascript
+await page.locator('#terms').check();
+```
+
+**2. Unchecking a Checkbox**
+
+```javascript
+await page.locator('#terms').uncheck();
+```
+
+**3. Verify Checkbox State**
+
+```javascript
+await expect(page.locator('#terms')).toBeChecked();
+```
+
+**4. Handling Multiple Checkboxes**
+
+```javascript
+const options = page.locator('input[type="checkbox"]');
+const count = await options.count();
+for (let i = 0; i < count; i++) {
+  await options.nth(i).check();
+}
+```
+# 12. How will you check if an element has already input value
+
+-> using **.inputValue()**
+
+```javascript
+const value = await page.locator('#username').inputValue();
+if (value !== '') {
+  // input already has a value
+}
+await expect(page.locator('#username')).toHaveValue('admin'); //assertion
+```
+# 13. How do you handle Shadow DOM?
+
+-> Playwright automatically supports open Shadow DOM, so standard locators like `locator()` and `getBy()` selector strategies work without special handling; closed Shadow DOM cannot be accessed/handled by playwright and should be tested through user-facing interactions.
+
+**HTML:** sample shadow-root DOM
+
+```html
+<my-login>
+  #shadow-root (open)
+    <button>Login</button>
+</my-login>
+```
+
+Normal playwright locator strategies will work
+
+```javascript
+await page.locator('my-login button').click();
+await page.getByRole('button', { name: 'Login' }).click();
+```
+# 14. How do you handle iframes
+
+-> In Playwright, iframes are handled using **frameLocator()** or **locator.contentFrame()**, which automatically waits for the iframe and its elements
+
+```javascript
+await page.frameLocator('#payment-frame')
+  .getByRole('button', { name: 'Pay' })
+  .click();
+// using locator.contentFrame()
+const locator=page.locator('#my-frame').contentFrame().getByText('Submit');
+await locator.click();
+```
+
+For nested iframes,
+
+```javascript
+await page.frameLocator('#outer-frame')
+  .frameLocator('#inner-frame')
+  .getByText('Confirm')
+  .click();
+```
+# 15. How do you handle new page/tab
+
+-> In Playwright, new pages or tabs are handled by waiting for the page event in the browser context, clicking the element that'll open the new page/tab and then interacting with the returned Page object.
+
+```javascript
+const [newPage] = await Promise.all([
+  context.waitForEvent('page'), //wait for the 'page' event
+  page.click('#open-new-tab') //click the element that'll open the new tab
+]);
+await newPage.waitForLoadState();
+await newPage.bringToFront();
+await newPage.click('#confirm'); //performing any action on the new tab
+```
+
+**Handling Multiple Tabs:**
+
+**1️⃣ Handle Multiple Tabs Opened Dynamically- One After Another**
+
+```javascript
+const pages: Page[] = [];
+// 1. Listener (ready first)
+context.on('page', async page => {
+  await page.waitForLoadState();
+  pages.push(page);
+});
+// 2. Action that triggers new tab
+await page.click('#open-new-tab');
+```
+
+**2️⃣ Handle Multiple Tabs from Different Actions**
+
+```javascript
+const [tab1] = await Promise.all([
+  context.waitForEvent('page'),
+  page.click('#open-tab-1')
+]);
+const [tab2] = await Promise.all([
+  context.waitForEvent('page'),
+  page.click('#open-tab-2')
+]);
+await tab1.bringToFront(); //switch between tabs
+await tab2.bringToFront();
+```
+# 16. How do you handle popup/window
+
+=> Playwright handles popups based on their type: new windows via the popup event, JavaScript dialogs via the dialog event, and application modals using normal locators.
+
+**1️⃣ Browser Popups (New Window):** Handled using the popup event.
+
+```javascript
+const [popup] = await Promise.all([
+  page.waitForEvent('popup'),
+  page.click('#open-popup')
+]);
+```
+
+**2️⃣ JavaScript Alert / Confirm / Prompt Popups:** Handled using the dialog event.
+
+```javascript
+page.on('dialog', async dialog => {
+  console.log(dialog.message());
+  await dialog.accept();
+});
+await dialog.dismiss(); //to dismiss
+```
+
+**3️⃣ Application Modal Popups (HTML / CSS Modals):** These are not browser popups, but part of the DOM.
+
+```javascript
+await page.getByRole('dialog').getByText('Confirm').click();
+```
+
+Handled like normal elements using locators.
+# 17. How do you handle download/upload
+
+=> using the download event for download
+
+```javascript
+const [download] = await Promise.all([
+  page.waitForEvent('download'),
+  page.click('#download-report')
+]);
+// Save the Downloaded File
+await download.saveAs('downloads/report.pdf');
+```
+
+using setInputFiles() for upload
+
+```javascript
+await page.setInputFiles('#upload', 'files/sample.pdf');
+//upload multiple files
+await page.setInputFiles('#upload', ['files/doc1.pdf', 'files/doc2.pdf']);
+```
+# 18. How do you handle excel files?
+
+=> Playwright itself does not provide Excel-specific APIs. Excel files are handled using Node.js libraries like xlsx to read or write Excel data.
+
+**Reading Data from an Excel File:**
+
+```javascript
+import * as XLSX from 'xlsx';
+
+const workbook = XLSX.readFile('testdata.xlsx');
+const sheet = workbook.Sheets[workbook.SheetNames[0]];
+const data = XLSX.utils.sheet_to_json(sheet);
+
+console.log(data);
+```
+
+**Writing Data to an Excel File:**
+
+```javascript
+const newSheet = XLSX.utils.json_to_sheet([{ name: 'John', age: 30 }]);
+XLSX.utils.book_append_sheet(workbook, newSheet, 'Results');
+XLSX.writeFile(workbook, 'output.xlsx');
+```
+# 19. How do you handle json files?
+
+=> In Playwright, JSON files are handled using native Node.js support—either by importing them directly for static test data or reading/writing them with fs for dynamic use cases.
+
+**1️⃣ Reading JSON Files (Static JSON import)**
+
+```javascript
+import data from '../data/testData.json';
+
+console.log(data.username);
+```
+
+**2️⃣ Reading/Writing JSON Using fs (Dynamic / Runtime JSON update)**
+
+```javascript
+import fs from 'fs';
+//to read
+const data = JSON.parse(fs.readFileSync('data/testData.json', 'utf-8'));
+//to write
+const result = { status: 'PASS', time: '2s' };
+fs.writeFileSync('output/result.json', JSON.stringify(result, null, 2));
+```
+# 20. How do you handle mouse actions
+
+=> using locator-based APIs like `click()`, `hover()`, `dblclick()`, `dragAndDrop()` for reliability, and the low-level mouse API for advanced interactions like mouse move, down, up and scroll.
+
+| Mouse Action | Example Code |
+| :--- | :--- |
+| Single Click | `page.locator('#submit').click()` |
+| Hover | `page.locator('#menu').hover()` |
+| Double Click | `page.locator('#item').dblclick()` |
+| Right Click | `page.locator('#file').click({ button: 'right' })` |
+| Drag & Drop | `page.dragAndDrop('#src', '#dest')` |
+| Mouse Move | `await page.mouse.move(100, 200);` |
+| Mouse Down | `await page.mouse.down();`<br>`await page.mouse.move(300, 200);` |
+| Mouse Up | `await page.mouse.up();` |
+| Scroll | `page.mouse.wheel(0, 500)` |
+
+# 21. How do you handle keyboard actions
+
+=> using locator-based APIs for common typing like `fill()`, `type()` and the keyboard API for advanced key presses and shortcuts.
+
+| Keyboard Action | Example Code |
+| :--- | :--- |
+| Type text | `page.locator('#username').type('admin')` |
+| Fill input | `page.locator('#username').fill('admin')` |
+| Clear input | `page.locator('#search').fill('')` |
+| Press single key | `page.keyboard.press('Enter')` |
+| Key combination | `page.keyboard.press('Control+A')` |
+| Tab navigation, move to next field | `page.keyboard.press('Tab')` |
+| Sequential keys | `page.keyboard.down()` / `up()` |
+
+# 22. How do you handle JavaScript actions
+
+=> JavaScript actions in Playwright are handled using `evaluate()`, but we should only use it when Element is not interactable using recommended locator-based actions.
+
+```javascript
+// to run JS inside the browser to click the element with id submit
+await page.evaluate(() => {
+  document.querySelector('#submit')?.click();
+});
+// perform js action on a specific element
+await page.locator('#price').evaluate(el => el.click());
+```
+# 23. How to automate date pickers in Playwright?
+
+=> if, native HTML date inputs then we can use `.fill()` but for custom date pickers we need to interact with the calendar UI using stable locators.
+
+**1️⃣ Native HTML `<input type="date">` :** directly set the value using `fill()`.
+
+```javascript
+await page.locator('#dob').fill('2024-10-15');
+```
+
+**2️⃣ Custom Date Picker:** Usually built with `<div>`, `<span>`, `<button>`, interact with the calendar UI
+
+```javascript
+// Open date picker
+await page.locator('#date-input').click();
+// Select month/year if needed
+await page.getByRole('button', { name: 'October 2024' }).click();
+// Select day
+await page.getByRole('gridcell', { name: '15' }).click();
+```
+
+**3️⃣ Dynamic / Navigable Calendar (Month-by-Month):** interact with the calendar UI
+
+```javascript
+while (!(await page.getByText('October 2024').isVisible())) {
+  await page.getByRole('button', { name: 'Next Month' }).click();
+}
+await page.getByRole('gridcell', { name: '15' }).click();
+```
+# 24. How do you get the CSS value of an element?
+
+=> using `evaluate()` with `getComputedStyle()` or built-in assertions like `.toHaveCSS('property', 'expected value')`
+
+```javascript
+//using evaluate()
+const color = await page
+  .locator('#error')
+  .evaluate(el => getComputedStyle(el).color); //actual value used by browser
+expect(color).toBe('rgb(255, 0, 0)');
+
+//using built-in assertion
+await expect(page.locator('#error')).toHaveCSS(
+  'color',
+  'rgb(255, 0, 0)'
+);
+```
+# 25. How to navigate forward and backward in Playwright?
+
+=> using built-in page navigation APIs.
+
+**Navigate Back:** Moves to the previous page in browser history, Auto-waits for the page to load
+
+```javascript
+await page.goBack();
+```
+
+**Navigate Forward:** Moves to the next page in browser history, works only if forward history exists
+
+```javascript
+await page.goForward();
+```
+
+**Validate Navigation:**
+
+```javascript
+await expect(page).toHaveURL('/home');
+```
+# 26. How do you handle waiting / synchronization issues in Playwright? OR Explain Actionability / Auto-waiting
+
+=> Playwright solves synchronization issues using auto-waiting and actionability checks, where it automatically waits for elements to be visible, enabled, and stable before interacting, which reduces flaky tests and the need for explicit waits.
+
+* **What Is Auto-Wait / Actionability?**
+
+Before performing actions like `click()`, `fill()`, or `type()`, Playwright automatically checks that the element is:
+
+1. Attached to the
+2. Visible
+3. Enabled
+4. Stable (not moving due to animations)
+5. Receives events (not covered by another element
+
+Only after all these conditions are satisfied does Playwright perform the action.
+# 27. Assertions in Playwright - Hard assertions vs Soft assertions
+
+=> Hard assertions stop the test immediately on failure, while soft assertions allow the test to continue and report all assertion failures together.
+
+* Use **hard assertions** for blocking conditions/ crucial validations
+* Use **soft assertions** for visual/UI validations like validating multiple labels, icons, colors (Avoid overusing soft assertions for critical flows)
+
+```javascript
+await expect(page.getByText('Welcome')).toBeVisible();
+// If this fails, the test stops here
+
+await expect.soft(page.getByText('Welcome')).toBeVisible();
+await expect.soft(page.locator('#profile')).toBeVisible();
+// Test continues even if one or both fail
+```
+# 28. Action timeout vs Expect timeout vs Test Timeout
+
+=> **Action timeout** applies to **user actions**, it controls how long Playwright waits for an action (click, fill, type, etc.) to become actionable. (Default - 30secs)
+
+**Expect timeout** applies to **assertions**, it controls how long Playwright retries an assertion [toBeVisible(), toHaveText(), toHaveURL()] before failing. (Default -5secs)
+
+```javascript
+await page.locator('#submit').click(); //uses actionTimeout
+await expect(page.locator('#success')).toBeVisible(); //uses expect timeout
+```
+
+**Test timeout** in Playwright defines the **maximum time a single test is allowed to run**. If the test execution exceeds this time, Playwright fails the test. It can be configured globally ( in playwright.config.ts ), per suite, or per test ( using test.setTimeout() ).
+# 29. How do you handle dynamic or delayed elements?
+
+=> Playwright automatically waits for elements to become **visible, enabled, and stable**, which eliminates most manual synchronization issues. But if needed, we can use explicit waits like waitForURL, .waitForLoadStateor wait for a specific element.
+
+```javascript
+// Primary approach
+await page.locator('#submit').click(); // Auto-wait - 30s
+await expect(page.locator('#success')).toBeVisible();// Assertion - 5s
+// wait for url
+await page.waitForURL('**/dashboard');
+// wait for load state
+await page.waitForLoadState('networkidle');
+// Explicit wait for specific element with state + timeout
+await page.locator('#toast').waitFor({ state: 'visible', timeout: 10000 });
+```
+# 30. What are fixtures in Playwright?
+
+=> Fixtures in Playwright are reusable test setup and teardown components that provide ready-to-use objects (like page, browser, context, request, testInfo) to tests. It helps to manage clean, isolated, and scalable test execution. Basically, Fixtures prepare the test environment before a test runs and clean it up afterward.
+
+**Built-in Fixtures:** Playwright automatically creates a browser context, opens a page and closes everything after the test.
+
+```javascript
+test('example test', async ({ page }) => {
+  await page.goto('https://example.com');
+});
+```
+
+**Custom Fixtures:** You can create your own fixtures to reuse setup logic.
+
+```javascript
+import { test as base } from '@playwright/test';
+
+export const test = base.extend({
+  loggedInPage: async ({ page }, use) => {
+    await page.goto('/login');
+    await page.fill('#user', 'admin');
+    await page.fill('#pass', 'admin123');
+    await page.click('#login');
+    await use(page);
+  }
+});
+```
+
+Usage:
+
+```javascript
+test('dashboard test', async ({ loggedInPage }) => {
+  await loggedInPage.click('#profile');
+});
+```
+# 31. How to use test hooks and where to place them?
+
+=> **Hooks in Playwright** are lifecycle methods that run **before or after tests** to handle **setup and cleanup** tasks. They help avoid duplication, keep tests clean, get the test details and debugging.
+
+We can create a "hooks" folder to keep all the hooks at one place(recommended) or we can keep it in the test file.
+
+| Hook | When It Runs | Typical Use |
+| :--- | :--- | :--- |
+| `beforeAll` | Once before all tests in a file/describe | Global setup (login once, seed data) |
+| `afterAll` | Once after all tests | Cleanup (close DB, clear data) |
+| `beforeEach` | Before every test | Navigate, reset state, log testinfo |
+| `afterEach` | After every test | Screenshot on failure, cleanup |
+
+```javascript
+//beforeAll - global setup (browser initialization etc.)
+test.beforeAll(async () => {
+  console.log('Runs once before all tests');
+});
+
+//beforeEach - before every test (for login,or log the test details)
+test.beforeEach(async ({ page }) => {
+  await page.goto('/login');
+});
+```
+# 32. How do you set cookies in Playwright? OR How do you handle session storage / session management, avoid logging in multiple times, or skip the login step?
+
+=> In Playwright, cookies are handled at the **browser context level**. You can **read, add, modify, or clear cookies** using the context APIs. Cookies are commonly used for **authentication, session management, and test setup.**
+
+**1️⃣ Get All Cookies**
+
+```javascript
+const cookies = await page.context().cookies();
+//for a particular url
+const cookies = await page.context().cookies('https://example.com');
+//validating a cookie value
+const session = cookies.find(c => c.name === 'session_id');
+expect(session?.value).toBe('abc123');
+```
+
+**2️⃣ Add Cookies** (Common for Login Bypass)
+
+```javascript
+await page.context().addCookies([
+  {
+    name: 'session_id',
+    value: 'abc123',
+    domain: 'example.com',
+    path: '/',
+    httpOnly: true,
+    secure: true
+  }
+]);
+//After adding cookies:
+```
+
+**3️⃣ Clear Cookies**
+
+```javascript
+await page.context().clearCookies();
+```
+
+**4️⃣ Cookies with Storage State:** Cookies are automatically included when using storage state
+
+```javascript
+await context.storageState({ path: 'auth.json' });
+//Reused later
+test.use({ storageState: 'auth.json' }); // -> login in that same session
+```
+# 33. What is testInfo and testError Object?
+
+=> **testInfo** provides metadata and runtime details of a test, while **testError** represents the error details when a test fails and is accessed via **testInfo.error**.
+
+testInfo and testError are used inside beforeEach and afterEach hooks to get the tests details and for handling error and debugging.
+
+**<u>Using testInfo in beforeEach:</u>** Log test metadata / conditional setup
+
+```javascript
+import { test } from '@playwright/test';
+
+test.beforeEach(async ({ page }, testInfo) => {
+  console.log(`Starting test: ${testInfo.title}`);
+  console.log(`Project: ${testInfo.project.name}`);
+
+  await page.goto('/');
+});
+```
+
+**<u>Using testInfo + testError in afterEach:</u>** Handle failure, capture error details
+# 34. How do you share data across tests? / How do you handle data-driven tests? / How do you parameterize tests?
+
+=> using `test.describe` with external JSON/Excel testdata files to create clean, data-driven tests where each data set generates its own independent test. Also we can use fixtures and parameterized tests to pass the test data.
+
+**1️⃣ External JSON Test Data (`users.json`)**
+
+```json
+[
+  { "username": "admin", "password": "admin123", "role": "admin" },
+  { "username": "user1", "password": "user123", "role": "user" }
+]
+```
+
+**2️⃣ Playwright Data-driven test Using `test.describe`**
+
+```javascript
+// (Code snippet cropped between screenshots — share if you'd like it added!)
+```
+
+**3️⃣ Parameterization Using `test.describe.each()`**
+
+```javascript
+test.describe.each(users)('Login as \$role', ({ username, password }) => {
+  test('should login successfully', async ({ page }) => {
+    // test steps
+    await page.fill('#username', username);
+    // test steps
+  });
+});
+```
+
+**4️⃣ Sharing Data Across Tests Using Fixtures**
+
+```javascript
+import { test as base } from '@playwright/test';
+import userData from '../data/users.json';
+
+export const test = base.extend({
+  userData: async ({}, use) => {
+    await use(userData);
+  }
+});
+```
+
+Use the Fixture in Tests
+
+```javascript
+import { test, expect } from './fixture';
+
+test('login using fixture data', async ({ page, userData }) => {
+  await page.goto('/login');
+  await page.fill('#username', userData.username);
+  await page.fill('#password', userData.password);
+});
+```
+
+**<u>What is the recommended approach:</u>**
+
+* Use parameterization when each dataset must behave like an independent test with clear reporting and parallel execution (each data represents different test)
+* Use a for loop for simple, lightweight data reuse where reporting granularity is not critical. (maybe for test data generation, where testing/reporting is not critical)
+* If the same data is needed across multiple tests, I pass it through a fixture so tests explicitly declare the dependency instead of looping or parameterizing, not recommended (For ex, if you want to run same set of tests but for different user levels)
+
+# 49. How have you implemented OOPs concept in your playwright framework?
+
+=> I implemented OOP in Playwright using the Page Object Model with encapsulation, abstraction, inheritance, and polymorphism to build a scalable and maintainable framework.
+
+I've implemented POM as OOPs Foundation where Each page acts as a class, Each action acts as a method and Each locator acts as a property. Using this -
+
+* Reduced duplication
+* Introduce modularity
+* Faster maintenance
+* Cleaner test structure
+
+**1️⃣ <u>Encapsulation</u> - Bundling data and methods together for data security and controlled access.**
+
+I keep locators and methods private inside page classes and expose only reusable actions - this hides implementation details and reduces test maintenance
+
+```typescript
+class LoginPage {
+  private username = '#username';
+  private password = '#password';
+
+  async login(page, user, pass) {
+    await page.fill(this.username, user);
+    await page.fill(this.password, pass);
+  }
+}
+```
+
+**2️⃣ <u>Abstraction</u>: Hiding implementation and showing only the necessary actions to the user**
+
+In the Tests, we only call high-level methods from the page class. So the user doesn't know how the method is implemented. It provides cleaner tests and focuses on business logic.
+
+```typescript
+await loginPage.login('admin', 'admin123');
+```
+
+**3️⃣ <u>Inheritance</u>: Extending the properties from parent class to child class**
+
+We use a base/common page for common methods and extend other pages from that page, that'll reduce duplication and implemented centralized updates
+
+```typescript
+class LoginPage {
+  async login(page, user, pass) {
+    // login steps
+  }
+}
+
+class AdminPage extends LoginPage {
+  async deleteUser() {}
+}
+
+class UserPage extends LoginPage {
+  async updateProfile() {}
+}
+```
+
+**4️⃣ <u>Polymorphism</u>: Same methods to perform different tasks**
+
+**Method Overriding:** Same method in parent class and child class, child class will override the parent class method to perform some different action.
+
+```typescript
+class LoginPage {
+  async login(page) {
+    console.log('Generic login');
+  }
+}
+
+class AdminLoginPage extends LoginPage {
+  async login(page) {
+    console.log('Admin login');
+  }
+}
+```
+
+**Method Overloading:** Same methods in a single class, same method name but different parameters.
+
+```typescript
+await page.goto('https://example.com');
+await page.goto('https://example.com', { timeout: 60000 });
+//OR
+await page.locator('#login').click();
+await page.locator('#login').click({ force: true });
+```
+
+**5️⃣ <u>Interface</u>: Pure abstraction, we've implemented a Test Data Interface to define strict contracts for test data and fixtures, ensuring consistency and type safety across the framework.**
+
+interfaces/UserData.ts - outline for the structure of testdata
+
+```typescript
+export interface UserData {
+  username: string;
+  password: string;
+  role: 'admin' | 'user';
+}
+```
+
+Using the Interface with External Test Data - data/users.json
+
+```json
+{
+  "username": "admin",
+  "password": "admin123",
+  "role": "admin"
+}
+```
+
+Using It in a Test / Fixture
+
+```typescript
+import { UserData } from '../interfaces/UserData';
+import user from '../data/users.json';
+```
+
+**<u>NOTE:</u>** TypeScript is not a purely OOP language, It is a multi-paradigm language that supports OOP. TypeScript compiles to JavaScript, and JavaScript itself is Prototype-based and not a pure class-based OOP language like Java.
+
+So TypeScript basically adds **OOP syntax and type safety on top of JavaScript.**
 
 
 ## 2. What are the main features of Playwright?
