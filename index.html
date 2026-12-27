@@ -1465,9 +1465,9 @@
     });
 
     async function init() {
-        marked.setOptions({ breaks: true, gfm: true });
         renderSidebar();
         await loadQuestionCatalog();
+        if (window.marked) marked.setOptions({ breaks: true, gfm: true });
 
         // Load from URL hash
         const [chapterId, questionId] = location.hash.slice(1).split('/');
