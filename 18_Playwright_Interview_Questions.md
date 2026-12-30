@@ -992,3 +992,88 @@ A viewport is the visible area of the browser window. You can set or adjust the 
 
 #### 49. What is the difference between headful and headless mode in Playwright?
 Headful mode runs the browser with its full graphical user interface (GUI), while headless mode runs it in the background without any GUI, improving performance and speed for automation.
+
+---
+
+## Interview Quick Notes
+
+> Use these as 20–30 second spoken answers. Keep the answer short, add one project example, and stop.
+
+### Core Concepts
+
+| Topic | Quick Interview Answer |
+| :--- | :--- |
+| **What is Playwright?** | An open-source Microsoft end-to-end automation framework for web apps. It supports Chromium, Firefox, and WebKit across JavaScript, TypeScript, Python, Java, and .NET. |
+| **Playwright vs Selenium** | Playwright uses browser-specific protocols over WebSocket and has built-in waiting, isolation, tracing, and network control. Selenium uses WebDriver, which is standard and widely supported but requires more explicit synchronization and setup. |
+| **Architecture** | Test code talks to the Playwright client/server, which directly controls browser engines. Browser contexts provide isolated sessions, cookies, cache, storage, permissions, and geolocation. |
+| **Locators** | Prefer `getByRole()`, `getByLabel()`, `getByPlaceholder()`, and `getByTestId()`. Use CSS for stable attributes. Avoid XPath and brittle DOM traversal. |
+| **Auto-waiting** | Playwright waits for an element to be attached, visible, enabled, and stable before actions. It also waits for navigation and relevant DOM conditions. |
+| **Assertions** | Use web-first assertions such as `expect(locator).toBeVisible()`. Hard assertions stop the test; soft assertions report all failures and are used only when needed. |
+| **Timeout layers** | Action timeout controls an action, expect timeout controls an assertion, and test timeout controls the full test. |
+| **Fixtures** | Fixtures create and clean up dependencies such as `page`, `context`, browser, API request, test data, or database connections. Use `test.extend()` for custom fixtures. |
+| **Hooks** | `beforeEach/afterEach` run for every test; `beforeAll/afterAll` run once per describe suite. Keep setup focused and avoid hidden shared state. |
+| **BrowserContext** | An isolated browser session with independent cookies and storage. Creating contexts is faster than launching separate browsers and is ideal for parallel users. |
+| **Page** | A page represents one browser tab and is used for navigation and interaction. |
+| **Parallelism** | Tests run on worker processes, and Playwright normally gives each test an isolated context. Configure workers and projects for CI. |
+| **Tracing** | Tracing captures actions, DOM snapshots, screenshots, network calls, console logs, and source data to debug failures. |
+| **Screenshots and videos** | Configure screenshots and video recording in `playwright.config.ts`; capture traces on first retry or always. |
+| **Test isolation** | Give every test independent state, context, storage, test data, and cleanup. Reuse only safe static data. |
+
+### Handling Common Scenarios
+
+| Scenario | Quick Interview Answer |
+| :--- | :--- |
+| **Dropdown** | Use `selectOption()` for native selects and click/type operations for custom dropdowns. |
+| **Checkbox/radio** | Use `check()` or `uncheck()` and assert the checked state with `expect(locator).toBeChecked()`. |
+| **Shadow DOM** | Playwright locators pierce open Shadow DOM automatically; use stable accessible locators inside it. |
+| **Iframe** | Use `page.frameLocator('#frame').getByRole(...)` or `page.frames()` for a frame object. |
+| **New tab** | Use `context.waitForEvent('page')` together with the action that opens the tab, then interact with the returned `Page`. |
+| **Pop-up/dialog** | Listen with `page.once('dialog', dialog => dialog.accept())` and perform the triggering action. |
+| **Upload** | Use `locator.setInputFiles('path/file.pdf')`; for `<input type=file>`, this is the simplest approach. |
+| **Download** | Wait for `page.waitForEvent('download')`, trigger the download, and verify `suggestedFilename()` or saved path. |
+| **Mouse actions** | Use `hover()`, `dragTo()`, `dblclick()`, or `locator.click({ button, position })`. |
+| **Keyboard actions** | Use `press()` or `keyboard.press()` for keys and shortcuts. |
+| **Date picker** | Prefer filling the native date input. For custom calendars, select year/month/day using stable locators and verify the value. |
+| **Dynamic elements** | Use web-first locators and assertions, or `waitFor()` with a clear state such as visible or hidden. Avoid `sleep()`/`waitForTimeout()`. |
+| **Network mocking** | Use `page.route('**/api/**', route => route.fulfill(...))` or `route.continue()` to mock or modify traffic. |
+| **Authentication** | Reuse verified sessions with `storageState()` or configure `httpCredentials` in the context. |
+| **Cookies/storage** | Use `context.addCookies()`, `storageState()`, and `page.evaluate()` only when direct browser storage access is required. |
+| **Data-driven tests** | Use arrays or external JSON/CSV/Excel data with `test.describe.configure()` or loop-driven tests. Use fixtures for shared setup. |
+| **API testing** | Use `request` fixtures or `context.request` for status, headers, body, and authentication checks. |
+| **Mobile emulation** | Use `devices['iPhone 13']` or configure `viewport`, `deviceScaleFactor`, `isMobile`, and `userAgent`. |
+| **CI/CD** | Run through `npx playwright test` in GitHub Actions, Jenkins, or other CI, with retries, sharding, reporting, and artifacts. |
+| **Retries** | Configure retries for transient failures; do not use retries to hide real defects or flaky tests. |
+| **Sharding** | Use `--shard=1/3`, `--shard=2/3`, and `--shard=3/3` across CI jobs to distribute tests. |
+| **Flaky tests** | Identify race conditions, unstable locators, shared state, network dependencies, or timing issues. Reproduce repeatedly and fix root cause. |
+| **Debugging** | Use `npx playwright test --debug`, Playwright Inspector, UI mode, trace viewer, screenshots, and console/network logs. |
+
+### Framework and Project Example
+
+| Topic | Quick Interview Answer |
+| :--- | :--- |
+| **Configuration** | `playwright.config.ts` defines projects, browsers, base URL, workers, retries, timeouts, reporters, tracing, screenshots, and videos. |
+| **Page Object Model** | Create page classes with private locators and public user actions. Tests remain readable and business-focused. |
+| **Inheritance and reuse** | Put shared navigation, login, API setup, and assertions in base pages or fixtures. |
+| **Fixtures vs POM** | POM organizes page interactions; fixtures manage setup and dependency lifecycle. Use both. |
+| **Data and secrets** | Keep environment values in `.env`, CI variables, or secret managers. Never hardcode credentials or API keys. |
+| **Reporting** | Use HTML, line, JSON, JUnit, Allure, or CI-native reporters, and attach screenshots, traces, and videos on failure. |
+| **Test strategy** | Automate critical user journeys, stable API contracts, and high-risk integrations. Keep unit coverage fast and UI coverage focused. |
+
+### 30-Second Framework Answer
+
+**In my project,** I use Playwright Test with TypeScript and Page Object Model. The framework uses fixtures for browser setup and test data, role-based locators, web-first assertions, JSON/CSV data, environment configuration, HTML/JUnit reporting, tracing on retry, screenshots on failure, parallel workers, and CI sharding. I use API fixtures for setup or validation and UI tests for critical end-to-end journeys.
+
+### Quick `npx` Commands
+
+| Task | Command |
+| :--- | :--- |
+| Initialize project | `npm init playwright@latest` |
+| Install browsers | `npx playwright install` |
+| Run tests | `npx playwright test` |
+| Run in browser UI | `npx playwright test --headed` |
+| Debug | `npx playwright test --debug` |
+| Record selectors/tests | `npx playwright codegen <url>` |
+| Run one file | `npx playwright test login.spec.ts` |
+| Run one project | `npx playwright test --project=chromium` |
+| Use one worker | `npx playwright test --workers=1` |
+| Open report | `npx playwright show-report` |
