@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Interview SDET Q&A — Vikrant Mishra</title>
     <meta name="description" content="SDET Interview Preparation — 350+ Questions & Answers for India 2026">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -825,8 +828,8 @@
                 <h2>Prepare with clarity.<br>Answer with confidence.</h2>
                 <p class="welcome-lede">A structured study guide for technical interviews—covering testing principles, automation frameworks, coding, APIs, databases, and scenario-based discussions.</p>
                 <div class="welcome-actions">
-                    <button class="primary-action" type="button" onclick="loadChapter('18')">
-                        Start Playwright chapter
+                    <button class="primary-action" type="button" onclick="loadChapter('21')">
+                        Open All Interview Q&amp;A
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                     </button>
                     <button class="secondary-action" type="button" onclick="toggleQuestionIndex()">Browse all questions</button>
@@ -858,7 +861,7 @@
                     <aside class="progress-card" aria-label="Library overview">
                         <h3>Library overview</h3>
                         <div class="progress-stats">
-                            <div class="progress-stat"><strong id="chapter-count">20</strong><span>Chapters</span></div>
+                            <div class="progress-stat"><strong id="chapter-count">21</strong><span>Chapters</span></div>
                             <div class="progress-stat"><strong id="question-count">766</strong><span>Questions</span></div>
                             <div class="progress-stat"><strong>2026</strong><span>Edition</span></div>
                         </div>
@@ -906,6 +909,9 @@
     <script>
     // ====================== TOPICS DATA ======================
     const TOPICS = [
+        { category: "Complete Library", items: [
+            { id:"21", label:"All Interview Q&A", file:"21_All_Interview_Questions.md" },
+        ]},
         { category: "Python", items: [
             { id:"01", label:"Python Basic", file:"01_Python_Basic_Questions.md" },
             { id:"02", label:"Python Intermediate", file:"02_Python_Intermediate_Questions.md" },
@@ -942,9 +948,6 @@
         ]},
         { category: "Profile", items: [
             { id:"06", label:"LinkedIn Profile Review", file:"06_LinkedIn_Profile_Review.md" },
-        ]},
-        { category: "Complete Library", items: [
-            { id:"21", label:"All Interview Q&A", file:"21_All_Interview_Questions.md" },
         ]},
     ];
 
@@ -1231,10 +1234,11 @@
 
     async function fetchChapterMarkdown(item) {
         const filePath = item.file.split('/').map(encodeURIComponent).join('/');
+        const cacheVersion = '3720a90';
         const urls = [
-            filePath,
-            `content/${filePath}`,
-            `https://raw.githubusercontent.com/vogueversestudio-sys/interview-sdet-qa/main/${filePath}`
+            `${filePath}?v=${cacheVersion}`,
+            `content/${filePath}?v=${cacheVersion}`,
+            `https://raw.githubusercontent.com/vogueversestudio-sys/interview-sdet-qa/main/${filePath}?v=${cacheVersion}`
         ];
         const failures = [];
 
