@@ -828,8 +828,8 @@
                 <h2>Prepare with clarity.<br>Answer with confidence.</h2>
                 <p class="welcome-lede">A structured study guide for technical interviews—covering testing principles, automation frameworks, coding, APIs, databases, and scenario-based discussions.</p>
                 <div class="welcome-actions">
-                    <button class="primary-action" type="button" onclick="loadChapter('21')">
-                        Open All Interview Q&amp;A
+                    <button class="primary-action" type="button" onclick="loadChapter('22')">
+                        Open Frequently Asked Questions
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                     </button>
                     <button class="secondary-action" type="button" onclick="toggleQuestionIndex()">Browse all questions</button>
@@ -861,8 +861,8 @@
                     <aside class="progress-card" aria-label="Library overview">
                         <h3>Library overview</h3>
                         <div class="progress-stats">
-                            <div class="progress-stat"><strong id="chapter-count">20</strong><span>Chapters</span></div>
-                            <div class="progress-stat"><strong id="question-count">766</strong><span>Questions</span></div>
+                            <div class="progress-stat"><strong id="chapter-count">32</strong><span>Chapters</span></div>
+                            <div class="progress-stat"><strong id="question-count">1495</strong><span>Questions</span></div>
                             <div class="progress-stat"><strong>2026</strong><span>Edition</span></div>
                         </div>
                         <div class="prep-note"><strong>Interview method:</strong> explain the problem, state your approach, give a concrete example, then discuss trade-offs and outcomes.</div>
@@ -911,6 +911,20 @@
     const TOPICS = [
         { category: "Complete Library", items: [
             { id:"21", label:"All Interview Q&A", file:"21_All_Interview_Questions.md" },
+        ]},
+        { category: "Frequently Asked Questions", items: [
+            { id:"22", label:"FAQ Topic Index", file:"FAQs/README.md" },
+            { id:"23", label:"Framework / Architecture FAQs", file:"FAQs/framework-architecture.md" },
+            { id:"24", label:"Selenium FAQs", file:"FAQs/selenium.md" },
+            { id:"25", label:"Manual Testing FAQs", file:"FAQs/manual-testing.md" },
+            { id:"26", label:"Java FAQs", file:"FAQs/java.md" },
+            { id:"27", label:"SQL / Database FAQs", file:"FAQs/sql-database.md" },
+            { id:"28", label:"CI / CD / DevOps FAQs", file:"FAQs/ci-cd-devops.md" },
+            { id:"29", label:"BDD / Cucumber FAQs", file:"FAQs/bdd-cucumber.md" },
+            { id:"30", label:"API Testing FAQs", file:"FAQs/api-testing.md" },
+            { id:"31", label:"Playwright FAQs", file:"FAQs/playwright.md" },
+            { id:"32", label:"Python / pytest FAQs", file:"FAQs/python-pytest.md" },
+            { id:"33", label:"AI / GenAI Testing FAQs", file:"FAQs/ai-genai-testing.md" },
         ]},
         { category: "Python", items: [
             { id:"01", label:"Python Basic", file:"01_Python_Basic_Questions.md" },
@@ -1141,14 +1155,14 @@
         panel.classList.add('visible');
     }
 
-    function parseQuestionHeading(rawTitle, level) {
+    function parseQuestionHeading(rawTitle, level, isFaqChapter) {
         const match = QUESTION_PREFIX.exec(rawTitle.trim());
         if (!match) return null;
 
         const marker = match[1] ? `${match[1].toUpperCase()}${match[2]}` : match[3];
         const title = markdownHeadingToText(match[4]).trim();
         const isClearlyQuestion = title.includes('?') || /^(?:what|why|how|can|could|does|do|is|are|which|when|where|who|would|should|will|explain|describe|define|compare|difference|tell|give|write|list|name)\b/i.test(title);
-        if (!match[1] && level < 3 && !isClearlyQuestion) return null;
+        if (!match[1] && level < 3 && !isClearlyQuestion && !isFaqChapter) return null;
         if (!title) return null;
         return { number: marker, title };
     }
@@ -1191,7 +1205,7 @@
             const rawTitle = match[2].trim();
             while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
 
-            const parsed = parseQuestionHeading(rawTitle, level);
+            const parsed = parseQuestionHeading(rawTitle, level, item.category === 'Frequently Asked Questions');
             if (parsed) {
                 ordinal++;
                 const section = [...stack].reverse().find(heading =>
@@ -1234,7 +1248,7 @@
 
     async function fetchChapterMarkdown(item) {
         const filePath = item.file.split('/').map(encodeURIComponent).join('/');
-        const cacheVersion = '3720a90';
+        const cacheVersion = 'faq-md-97-20270102';
         const urls = [
             `${filePath}?v=${cacheVersion}`,
             `content/${filePath}?v=${cacheVersion}`,
